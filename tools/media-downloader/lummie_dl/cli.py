@@ -33,7 +33,9 @@ def build_parser() -> argparse.ArgumentParser:
         prog="lummie-dl",
         description="Baixa vídeos (MP4) ou áudio do Instagram, YouTube e TikTok, recorta trechos e transcreve.",
     )
-    p.add_argument("url", help="link do vídeo (Instagram, YouTube, TikTok…)")
+    p.add_argument("url", nargs="?", help="link do vídeo (Instagram, YouTube, TikTok…)")
+    p.add_argument("--doctor", action="store_true", help="verifica a instalação e mostra o que está faltando")
+    p.add_argument("--brief", action="store_true", help="com --doctor: mostra só os problemas")
     p.add_argument("--info", action="store_true", help="só mostra título, duração e resoluções disponíveis")
     p.add_argument("--audio", action="store_true", help="baixa só o áudio")
     p.add_argument("--audio-format", choices=["mp3", "wav", "m4a"], default="mp3")
@@ -65,7 +67,14 @@ def _print_progress(stage: str, frac: float, msg: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.doctor:
+        from .doctor import print_report, run_checks
+        return print_report(run_checks(network=not args.brief), brief=args.brief)
+    if not args.url:
+        parser.error("informe o link do vídeo (ou use --doctor para verificar a instalação)")
 
     try:
         if args.info:

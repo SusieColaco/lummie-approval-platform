@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -27,6 +28,9 @@ ProgressCallback = Callable[[str, float, str], None]
 DEFAULT_OUTPUT_DIR = Path(
     os.environ.get("LUMMIE_DL_OUT", Path.home() / "Downloads" / "Lummie Downloads")
 )
+
+# cookies.txt salvo aqui é usado automaticamente (alternativa quando ler do navegador falha)
+COOKIES_DEFAULT = Path.home() / ".lummie-dl" / "cookies.txt"
 
 AUDIO_FORMATS = {"mp3", "wav", "m4a"}
 VIDEO_QUALITIES = {"best", "2160", "1440", "1080", "720", "480"}
@@ -97,6 +101,17 @@ def _ffprobe_duration(path: Path) -> Optional[float]:
         return None
 
 
+def find_js_runtimes() -> dict:
+    """Executores de JavaScript que o yt-dlp usa para o YouTube (Deno vem junto da instalação)."""
+    scripts_dir = str(Path(sys.executable).parent)  # pasta bin/Scripts do ambiente virtual
+    found: dict = {}
+    for name in ("deno", "node"):
+        exe = shutil.which(name) or shutil.which(name, path=scripts_dir)
+        if exe:
+            found[name] = {"path": exe}
+    return found
+
+
 def _base_ydl_opts(cookies_browser: Optional[str], cookies_file: Optional[str]) -> dict:
     opts: dict = {
         "quiet": True,
@@ -107,10 +122,15 @@ def _base_ydl_opts(cookies_browser: Optional[str], cookies_file: Optional[str]) 
         "retries": 3,
         "fragment_retries": 3,
     }
+    runtimes = find_js_runtimes()
+    if runtimes:
+        opts["js_runtimes"] = runtimes
     if cookies_file:
         opts["cookiefile"] = cookies_file
     elif cookies_browser:
         opts["cookiesfrombrowser"] = (cookies_browser,)
+    elif COOKIES_DEFAULT.exists():
+        opts["cookiefile"] = str(COOKIES_DEFAULT)
     return opts
 
 
@@ -178,16 +198,34 @@ def fetch_info(
 
 def _friendly_error(message: str) -> str:
     low = message.lower()
-    if "login" in low or "cookies" in low or "rate-limit" in low or "not available" in low and "instagram" in low:
+    if "cookie" in low and any(k in low for k in ("dpapi", "decrypt", "copy", "database", "keyring", "permission")):
+        return (
+            "Não consegui ler os cookies do navegador. No Chrome para Windows isso costuma falhar. "
+            "Faça login no Instagram pelo Firefox e escolha Firefox em Avançado, ou salve um arquivo "
+            f"cookies.txt em {COOKIES_DEFAULT} e tente de novo. Detalhe: " + message
+        )
+    if any(k in low for k in ("javascript runtime", "js runtime", "n challenge", "signature solving",
+                              "challenge solving", "yt-dlp-ejs")):
+        return (
+            "O YouTube exige componentes que estão faltando ou desatualizados. Feche a ferramenta e abra de novo "
+            "pelo start, que atualiza tudo sozinho. Se continuar, use Verificar instalação no rodapé da página. "
+            "Detalhe: " + message
+        )
+    if "login" in low or "cookies" in low or "rate-limit" in low or "sign in" in low or "not available" in low and "instagram" in low:
         return (
             "A plataforma pediu login para acessar esse conteúdo. "
-            "Use a opção de cookies do navegador (ex.: chrome, firefox, safari) "
-            "com uma sessão já logada. Detalhe: " + message
+            "Abra Avançado e escolha o navegador em que você está logada (ex.: firefox, chrome, safari), "
+            "com o navegador fechado. Detalhe: " + message
         )
     if "private" in low:
         return "Esse conteúdo é privado e não pode ser baixado. Detalhe: " + message
     if "unsupported url" in low:
         return "URL não suportada. Confira se é um link de vídeo do Instagram, YouTube ou TikTok."
+    if "certificate" in low or "ssl" in low:
+        return (
+            "Erro de certificado de segurança. No Mac, rode uma vez o arquivo Install Certificates.command da "
+            "pasta do Python, ou reinstale com brew install python. Detalhe: " + message
+        )
     return message
 
 

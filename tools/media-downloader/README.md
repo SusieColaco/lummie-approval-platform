@@ -101,8 +101,10 @@ O Instagram costuma exigir uma sessão logada. Use os cookies do seu navegador:
 - Interface web: abra **Avançado** e escolha o navegador (Chrome, Firefox, Safari…).
 - CLI: `lummie-dl URL --cookies-browser chrome`
 
-Feche o navegador antes, senão o banco de cookies pode estar travado. Alternativa: exporte um
-`cookies.txt` com uma extensão do navegador e use `--cookies-file cookies.txt`.
+Feche o navegador antes, senão o banco de cookies pode estar travado. No **Chrome para Windows** a leitura dos
+cookies costuma falhar: faça login no **Firefox** e escolha Firefox. Outra alternativa: exporte um `cookies.txt`
+com uma extensão do navegador e salve em `~/.lummie-dl/cookies.txt` (Windows: `C:\Users\seu-usuario\.lummie-dl\cookies.txt`).
+A ferramenta usa esse arquivo sozinha quando existe. Na linha de comando também vale `--cookies-file cookies.txt`.
 
 ## Transcrição
 
@@ -125,19 +127,29 @@ A ferramenta prefere **H.264 em MP4**, que abre direto no Premiere, DaVinci, Cap
 No YouTube isso vai até 1080p; acima disso (1440p/4K) o YouTube só serve VP9/AV1, e nesse caso
 o arquivo ainda sai como `.mp4`, mas com esse codec. Se o editor reclamar, baixe com `--quality 1080`.
 
-## Mantendo atualizado
+## Se algo não funcionar
 
-As plataformas mudam com frequência. Se algum link parar de funcionar, atualize o yt-dlp:
+1. **Abra de novo pelo start.** Ele atualiza o yt-dlp e os componentes toda vez. As plataformas mudam com
+   frequência e a maioria dos "parou de funcionar" se resolve só com isso.
+2. **Use Verificar instalação**, no rodapé da página (ou `lummie-dl --doctor` no terminal). Ele mostra o que está
+   faltando, com a correção ao lado. Se precisar de ajuda, tire um print dessa tela.
+3. **Problemas comuns:**
+   - *Mac, "Python" ou "pip" com erro:* o Python que vem no Mac é antigo (3.9). Rode `brew install python ffmpeg`.
+   - *Windows, "ffmpeg não encontrado" logo depois de instalar:* reinicie o computador e abra de novo.
+   - *YouTube falha:* o YouTube exige um executor de JavaScript (o Deno), que o start instala sozinho. O
+     Verificar instalação mostra se ele foi encontrado.
+   - *Instagram pede login:* veja a seção de cookies acima.
+   - *Erro de certificado no Mac:* rode `brew install python` ou o arquivo Install Certificates.command do Python.
 
-```bash
-.venv/bin/pip install -U yt-dlp
-```
+Atualização manual do yt-dlp, se precisar: `.venv/bin/pip install -U "yt-dlp[default,deno]"`
+(Windows: `.venv\Scripts\pip`).
 
 ## Estrutura
 
 ```
 tools/media-downloader/
   lummie_dl/core.py        # análise, download, prévia, recorte (ffmpeg), transcrição
+  lummie_dl/doctor.py      # Verificar instalação
   lummie_dl/cli.py         # comando lummie-dl
   lummie_dl/server.py      # comando lummie-dl-web (FastAPI)
   lummie_dl/static/index.html

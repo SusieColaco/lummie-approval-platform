@@ -173,6 +173,12 @@ def icon() -> FileResponse:
     return FileResponse(STATIC_DIR / "icon.png", media_type="image/png")
 
 
+@app.get("/api/doctor")
+def api_doctor() -> list[dict]:
+    from .doctor import run_checks
+    return [c.to_dict() for c in run_checks(network=True)]
+
+
 @app.get("/api/phone")
 def api_phone() -> dict:
     if not _lan:

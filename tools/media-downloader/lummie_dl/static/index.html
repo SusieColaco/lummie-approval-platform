@@ -113,6 +113,11 @@
   .phone li { margin-bottom: 6px; }
   code.addr { display: block; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 12px/1.45 ui-monospace, Menlo, monospace; word-break: break-all; margin: 6px 0; user-select: all; }
   .small { font-size: 12px; color: var(--muted); }
+  .checks { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; line-height: 1.5; }
+  .checks li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .checks li:last-child { border-bottom: 0; }
+  .checks b.ok { color: #4f7a4a; } .checks b.err { color: var(--danger); } .checks b.warn { color: #9a7a2e; }
+  .checks .hint { color: var(--muted); font-size: 13px; margin-top: 2px; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -286,13 +291,19 @@
     </div>
   </section>
 
+  <!-- 6. Verificar instalação -->
+  <section class="card hidden" id="doctor-card">
+    <label class="lbl">Verificar instalação</label>
+    <div id="doctor-body" class="status">Verificando…</div>
+  </section>
+
   <!-- 5. Usar no celular -->
   <section class="card hidden" id="phone-card">
     <label class="lbl">Usar no celular</label>
     <div id="phone-body"></div>
   </section>
 
-  <footer>Os arquivos ficam na pasta <span id="cfg-out">…</span>. Respeite os direitos de quem publicou o conteúdo. · <a href="#" id="open-phone">Usar no celular</a></footer>
+  <footer>Os arquivos ficam na pasta <span id="cfg-out">…</span>. Respeite os direitos de quem publicou o conteúdo. · <a href="#" id="open-phone">Usar no celular</a> · <a href="#" id="open-doctor">Verificar instalação</a></footer>
 </div>
 
 <script>
@@ -572,6 +583,33 @@ const renderTranscript = () => { $('transcript').textContent = transcripts[trVie
 $('tr-view').querySelectorAll('button').forEach(b => b.onclick = () => {
   $('tr-view').querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); renderTranscript();
 });
+// ---- Verificar instalação
+$('open-doctor').onclick = async (e) => {
+  e.preventDefault();
+  const card = $('doctor-card'), body = $('doctor-body');
+  if (!card.classList.contains('hidden')) return card.classList.add('hidden');
+  body.className = 'status'; body.textContent = 'Verificando… isso leva alguns segundos.';
+  card.classList.remove('hidden'); card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    const checks = await (await fetch('/api/doctor')).json();
+    const ul = document.createElement('ul'); ul.className = 'checks';
+    for (const c of checks) {
+      const li = document.createElement('li');
+      const mark = document.createElement('b');
+      mark.className = c.ok ? 'ok' : (c.severity === 'error' ? 'err' : 'warn');
+      mark.textContent = c.ok ? 'OK ' : (c.severity === 'error' ? 'ERRO ' : 'AVISO ');
+      li.append(mark, document.createTextNode(c.name + ': ' + c.detail));
+      if (!c.ok && c.hint) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = c.hint; li.append(h); }
+      ul.append(li);
+    }
+    body.replaceChildren(ul);
+    const bad = checks.filter(c => !c.ok).length;
+    const sum = document.createElement('div'); sum.className = 'small'; sum.style.marginTop = '10px';
+    sum.textContent = bad ? `${bad} item(ns) precisam de atenção. Se precisar de ajuda, tire um print desta tela.` : 'Tudo certo com a instalação.';
+    body.append(sum);
+  } catch (err) { body.textContent = 'Não consegui verificar: ' + err.message; }
+};
+
 // ---- Usar no celular
 const copyText = async (text, btn) => {
   try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
