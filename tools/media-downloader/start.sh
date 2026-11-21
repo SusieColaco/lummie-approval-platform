@@ -4,6 +4,10 @@
 set -e
 cd "$(dirname "$0")"
 
+# --setup-only: instala e atualiza tudo, mas não abre a ferramenta (usado pelo instalador de início automático)
+SETUP_ONLY=0
+if [ "${1:-}" = "--setup-only" ]; then SETUP_ONLY=1; shift; fi
+
 # Mac: o Terminal aberto por duplo clique às vezes não enxerga as pastas do Homebrew
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
@@ -40,6 +44,11 @@ pip install -q -U "yt-dlp[default,deno]" || echo "Aviso: não consegui atualizar
 
 # mostra no terminal só se algo estiver errado
 lummie-dl --doctor --brief || true
+
+if [ "$SETUP_ONLY" = 1 ]; then
+  echo "Instalação pronta."
+  exit 0
+fi
 
 # no Mac, impede o computador de suspender enquanto a ferramenta está aberta
 if command -v caffeinate >/dev/null; then

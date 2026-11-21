@@ -38,6 +38,24 @@ Os arquivos vão para `~/Downloads/Lummie Downloads` (mude com a variável de am
    e um seletor "Com minutagem / Só o texto".
 5. **Baixar**. A barra mostra o andamento e no fim aparecem os links dos arquivos.
 
+## Ligar sozinho com o Mac
+
+Se você usa o ícone do Dock (página adicionada pelo Safari) ou quer a ferramenta sempre pronta, faça isto **uma vez**,
+no Terminal, dentro da pasta `media-downloader`:
+
+```
+bash iniciar-com-o-mac.command
+```
+
+Ele copia a ferramenta para `~/.lummie-dl/app`, instala tudo, configura o início automático e abre a página. Depois disso
+a ferramenta liga sozinha toda vez que você entra no Mac, sem Terminal, e o ícone do Dock abre direto. Pode apagar a pasta
+baixada. Se o Mac perguntar sobre acesso à pasta Downloads, clique em **Permitir**.
+
+- Se a ferramenta já estiver aberta em outra janela do Terminal, feche essa janela antes (Ctrl+C).
+- Para atualizar para uma versão nova: baixe a pasta de novo e rode o mesmo comando.
+- Para desligar o início automático: `bash desligar-inicio-automatico.command`.
+- Se não abrir, o registro fica em `~/Library/Logs/lummie-downloader.log`.
+
 ## Usar no celular
 
 Dá para usar a ferramenta pelo navegador do celular, na mesma rede Wi-Fi do computador. O computador faz todo o
@@ -156,6 +174,7 @@ tools/media-downloader/
   lummie_dl/static/icon.png  # ícone da tela inicial do celular
   start.sh / start.bat     # instala e abre a interface
   start-celular.command / .bat  # idem, no modo celular
+  iniciar-com-o-mac.command     # liga sozinho com o Mac (uma vez só)
 ```
 
 Uso responsável: baixe apenas conteúdo seu, de clientes ou com autorização de quem publicou.
